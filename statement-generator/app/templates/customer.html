@@ -10,12 +10,13 @@
  <label>Mobile<input name="mobile" value="{{ c.mobile or '' }}"></label>
  <label>Email<input name="email" value="{{ c.email or '' }}"></label>
  <label>Joint with<input name="joint_with" value="{{ c.joint_with or '' }}"></label>
- <div><button>Save</button></div>
+ {% if ENTRY and can(user, "edit_master") %}<div><button>Save</button></div>{% endif %}
 </form></div>
 <div class="card"><h2>Accounts</h2>
 <table><tr><th>A/C Number</th><th>Type</th><th>Branch</th><th>Status</th></tr>
 {% for a in accounts %}<tr><td><a href="/accounts/{{ a.id }}">{{ a.account_number }}</a></td><td>{{ a.account_type or '' }}</td><td>{{ a.branch_name or '' }} {{ a.branch_code or '' }}</td><td>{{ a.status }}</td></tr>
 {% else %}<tr><td colspan="4" class="muted">No accounts.</td></tr>{% endfor %}</table></div>
+{% if ENTRY and can(user, "edit_master") %}
 <div class="card"><h2>Add account</h2>
 <form class="grid" method="post" action="/customers/{{ c.id }}/accounts">
  <label>A/C Number *<input name="account_number" required></label>
@@ -29,4 +30,5 @@
  <label>Opening balance (before first entry)<input name="opening_balance" value="0.00"></label>
  <div><button>Add account</button></div>
 </form></div>
+{% endif %}
 {% endblock %}

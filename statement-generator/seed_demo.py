@@ -1,5 +1,9 @@
 """Load a fictional demo customer for UAT. No real customer data."""
 from app import db
+from app.config import is_uat
+
+if not is_uat():
+    raise SystemExit("Demo data can only be loaded in UAT mode.")
 from app.importers import from_csv
 from app.money import to_paise
 

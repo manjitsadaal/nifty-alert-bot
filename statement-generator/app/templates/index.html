@@ -1,9 +1,11 @@
 {% extends "base.html" %}{% block body %}
+{% if n_pending %}<div class="warn"><a href="/changes">{{ n_pending }} ledger change(s) waiting for approval</a></div>{% endif %}
 <div class="card"><h2>Customers</h2>
 <form method="get"><input name="q" value="{{ q }}" placeholder="Search name, customer id, account no"> <button>Search</button></form>
 <table><tr><th>Customer Id</th><th>Name</th><th>City</th><th>Accounts</th></tr>
 {% for c in customers %}<tr><td><a href="/customers/{{ c.id }}">{{ c.customer_id }}</a></td><td>{{ c.name }}</td><td>{{ c.city or '' }}</td><td>{{ c.n_acc }}</td></tr>
 {% else %}<tr><td colspan="4" class="muted">No customers yet.</td></tr>{% endfor %}</table></div>
+{% if ENTRY and can(user, "edit_master") %}
 <div class="card"><h2>Add customer</h2>
 <form class="grid" method="post" action="/customers">
  <label>Customer Id *<input name="customer_id" required></label>
@@ -18,4 +20,5 @@
  <label>Joint with<input name="joint_with"></label>
  <div><button>Add customer</button></div>
 </form></div>
+{% endif %}
 {% endblock %}

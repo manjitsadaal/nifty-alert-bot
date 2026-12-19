@@ -12,12 +12,30 @@ Web portal for keeping customer ledgers and generating account statements as PDF
 - **UAT mode** (default): red banner and diagonal "UAT SPECIMEN – NOT VALID" watermark on every page,
   separate database (`data/statements_uat.db`). Mode is set only by the `STATEMENT_MODE`
   environment variable, never from the UI.
-- Audit log of every add, delete, import and generated statement.
+- **Logins and roles** – admin, maker, checker, viewer. Passwords hashed with scrypt, minimum
+  10 characters, forced change at first login and after an admin reset. 5 failed logins lock the
+  user for 15 minutes. Sessions end after 15 minutes idle or 8 hours (`SESSION_IDLE_MINUTES`,
+  `SESSION_MAX_HOURS`). Cookies are HttpOnly, SameSite=Strict, and Secure in PROD.
+- **Maker-checker** – every ledger change (manual entry, delete, file import) waits in
+  *Approvals* until a checker approves it. Nobody can approve their own change.
+- **Production lock** – with `STATEMENT_MODE=PROD`, adding or editing customers, accounts and
+  ledger entries, and all PDF/Excel/CSV imports, are disabled. Ledger data must come from core
+  banking (CBS). Demo data cannot be loaded in PROD.
+- **Audit log** – every login, change, approval and generated statement, with username.
+  The table is append-only (database triggers block edits and deletes).
+
+| Role    | View & statements | Customers/accounts | Propose ledger changes | Approve | Users | Audit log |
+|---------|:-:|:-:|:-:|:-:|:-:|:-:|
+| viewer  | yes | | | | | |
+| maker   | yes | yes | yes | | | |
+| checker | yes | | | yes | | yes |
+| admin   | yes | yes | yes | yes | yes | yes |
 
 ## Run
 ```bash
 pip install -r requirements.txt
-python seed_demo.py      # optional: load a fictional demo customer
+python manage.py create-user admin --role admin   # first admin (asks for password)
+python seed_demo.py      # optional, UAT only: load a fictional demo customer
 python run.py            # open http://127.0.0.1:8000
 ```
 Tests: `python -m pytest -q tests`

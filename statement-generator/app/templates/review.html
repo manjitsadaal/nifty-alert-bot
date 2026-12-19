@@ -1,26 +1,46 @@
 {% extends "base.html" %}{% block body %}
-<div class="card"><h2>Review import into A/C {{ a.account_number }}</h2>
-<p class="muted">Source: {{ imp.source }} &mdash; {{ rows|length }} rows. Nothing is saved until you confirm.</p>
-{% if acct_mismatch %}<div class="warn err">File is for account {{ hdr_acct }}, not {{ a.account_number }}. Check before confirming.</div>{% endif %}
-{% if overlap %}<div class="warn">This account already has {{ overlap }} entries on or after the first imported date. Confirming may create duplicates.</div>{% endif %}
-{% if file_open is not none %}
+<div class="card"><h2>Change #{{ ch.id }}: {{ ch.kind }} &mdash; A/C <a href="/accounts/{{ a.id }}">{{ a.account_number }}</a></h2>
+<p class="muted">Status: <b>{{ ch.status }}</b> &nbsp; Maker: {{ ch.maker }} ({{ ch.created_at }})
+{% if ch.checker %} &nbsp; Checker: {{ ch.checker }} ({{ ch.decided_at }}){% endif %}
+{% if ch.source %} &nbsp; Source: {{ ch.source }}{% endif %}{% if ch.note %} &nbsp; Note: {{ ch.note }}{% endif %}</p>
+
+{% if ch.kind == 'delete_txn' %}
+ <p>Delete entry: <b>{{ payload.txn_date|dmy }}</b> &mdash; {{ payload.particulars }} &mdash;
+ withdrawal {{ payload.withdrawal|fmt }}, deposit {{ payload.deposit|fmt }}</p>
+{% else %}
+ {% if acct_mismatch %}<div class="warn err">File is for account {{ hdr_acct }}, not {{ a.account_number }}. Check before approving.</div>{% endif %}
+ {% if overlap %}<div class="warn">This account already has {{ overlap }} entries on or after the first imported date. Approving may create duplicates.</div>{% endif %}
+ {% if file_open is not none %}
  <p>Opening balance in file: <b>{{ file_open|fmt_bal }}</b> &nbsp; Ledger balance before first row: <b>{{ ledger_open|fmt_bal }}</b>
  {% if file_open != ledger_open %}<span class="err">(differs)</span>{% else %}<span class="ok">(matches)</span>{% endif %}</p>
+ {% endif %}
+ {% if issues %}<div class="warn err">{{ issues|length }} row(s) where the file's balance does not match the recomputed balance (highlighted).</div>
+ {% elif ch.kind == 'import' %}<p class="ok">All balances check out.</p>{% endif %}
 {% endif %}
-{% if issues %}<div class="warn err">{{ issues|length }} row(s) where the file's balance does not match the recomputed balance (highlighted).</div>
-{% else %}<p class="ok">All balances check out.</p>{% endif %}
-<form method="post" action="/imports/{{ imp.id }}/confirm">
- {% if file_open is not none and existing_count == 0 %}
+
+{% if can_decide %}
+<form method="post" action="/changes/{{ ch.id }}/approve" style="margin-top:10px">
+ {% if ch.kind == 'import' and file_open is not none and existing_count == 0 %}
  <label style="flex-direction:row;gap:6px"><input type="checkbox" name="set_opening" value="1" checked> Set account opening balance to {{ file_open|fmt_bal }} (ledger is empty)</label><br>
  {% endif %}
- <button>Confirm &amp; save {{ rows|length }} rows</button>
- <button formaction="/imports/{{ imp.id }}/cancel" class="secondary">Cancel</button>
-</form></div>
+ <button>Approve</button>
+</form>
+<form method="post" action="/changes/{{ ch.id }}/reject" style="margin-top:8px">
+ <input name="note" placeholder="Reason for rejection" size="40"> <button class="secondary">Reject</button>
+</form>
+{% elif ch.status == 'pending' %}
+ <p class="muted">{% if ch.maker_id == user.id %}Waiting for a checker. You cannot approve your own change.{% else %}Waiting for a checker.{% endif %}</p>
+{% endif %}
+{% if can_cancel %}<form method="post" action="/changes/{{ ch.id }}/cancel"><button class="secondary">Cancel my change</button></form>{% endif %}
+</div>
+
+{% if rows is defined %}
 <div class="card"><table>
 <tr><th>#</th><th>Date</th><th>Branch</th><th>Particulars</th><th class="r">Withdrawal</th><th class="r">Deposit</th><th class="r">Balance (file)</th><th class="r">Balance (computed)</th></tr>
 {% for r in rows %}<tr class="{{ '' if r.ok else 'bad' }}"><td>{{ loop.index }}</td><td>{{ r.date }}</td><td>{{ r.branch }}</td><td>{{ r.particulars }}</td>
 <td class="r">{{ r.withdrawal|fmt }}</td><td class="r">{{ r.deposit|fmt }}</td>
-<td class="r">{{ r.balance|fmt_bal if r.balance is not none else '' }}</td>
+<td class="r">{{ r.balance|fmt_bal if r.balance is defined and r.balance is not none else '' }}</td>
 <td class="r">{{ r.computed_balance|fmt_bal if r.computed_balance is not none else '' }}</td></tr>{% endfor %}
 </table></div>
+{% endif %}
 {% endblock %}

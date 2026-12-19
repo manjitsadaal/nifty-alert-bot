@@ -78,12 +78,12 @@ def render_html(data: dict) -> str:
     return env.get_template("statement.html").render(logo=_logo_data_uri(data["bank"]), **data)
 
 
-def render_pdf(account_id: int, date_from: str, date_to: str) -> tuple[bytes, dict]:
+def render_pdf(account_id: int, date_from: str, date_to: str, username: str | None = None) -> tuple[bytes, dict]:
     from weasyprint import HTML
     data = build(account_id, date_from, date_to)
     pdf = HTML(string=render_html(data), base_url=str(BASE_DIR)).write_pdf()
     with db.connect() as con:
         db.audit(con, "statement_generated", {"account": data["account"]["account_number"],
                                               "from": data["period_from"], "to": data["period_to"],
-                                              "uat": data["uat"]})
+                                              "uat": data["uat"]}, username)
     return pdf, data

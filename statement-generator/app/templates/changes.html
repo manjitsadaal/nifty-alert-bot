@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Ledger changes</h2>
+<p>{% for s in ['pending','approved','rejected','cancelled'] %}<a href="/changes?status={{ s }}" style="{{ 'font-weight:700' if s == status }}">{{ s|capitalize }}</a> &nbsp; {% endfor %}</p>
+<table><tr><th>#</th><th>Account</th><th>Type</th><th>Source</th><th>Maker</th><th>Created</th><th>Checker</th><th>Decided</th><th>Note</th></tr>
+{% for c in changes %}<tr><td><a href="/changes/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.account_number }}</td><td>{{ c.kind }}</td>
+<td class="muted">{{ c.source or '' }}</td><td>{{ c.maker }}</td><td class="muted">{{ c.created_at }}</td>
+<td>{{ c.checker or '' }}</td><td class="muted">{{ c.decided_at or '' }}</td><td class="muted">{{ c.note or '' }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">None.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -16,3 +16,14 @@ def bank_config() -> dict:
 
 def is_uat() -> bool:
     return MODE != "PROD"
+
+
+def data_entry_allowed() -> bool:
+    """Production lock: in PROD, ledger data may only come from core banking (CBS).
+
+    Manual entry, edits, deletes and PDF/Excel/CSV imports are UAT-only.
+    """
+    return is_uat()
+
+
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0" if is_uat() else "1") == "1"

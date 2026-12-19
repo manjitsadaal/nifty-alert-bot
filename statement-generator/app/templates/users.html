@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Users</h2>
+<table><tr><th>Username</th><th>Name</th><th>Role</th><th>Active</th><th>Status</th><th>Reset password (optional)</th><th></th></tr>
+{% for u in users %}<tr><form method="post" action="/users/{{ u.id }}/update">
+<td>{{ u.username }}</td><td>{{ u.full_name or '' }}</td>
+<td><select name="role">{% for r in roles %}<option {{ 'selected' if r == u.role }}>{{ r }}</option>{% endfor %}</select></td>
+<td><select name="active"><option value="1" {{ 'selected' if u.active }}>yes</option><option value="0" {{ 'selected' if not u.active }}>no</option></select></td>
+<td class="muted">{% if u.locked_until %}locked until {{ u.locked_until }}{% elif u.must_change_password %}must change password{% else %}ok{% endif %}</td>
+<td><input name="reset_password" type="password" autocomplete="new-password" placeholder="new temporary password"></td>
+<td><button>Save</button></td></form></tr>{% endfor %}</table>
+<p class="muted">Saving also clears a lockout. A reset password must be changed at next login.</p></div>
+<div class="card"><h2>Add user</h2>
+<form class="grid" method="post" action="/users">
+ <label>Username *<input name="username" required></label>
+ <label>Full name<input name="full_name"></label>
+ <label>Role *<select name="role">{% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></label>
+ <label>Temporary password *<input name="password" type="password" autocomplete="new-password" required></label>
+ <div><button>Add user</button></div>
+</form>
+<p class="muted"><b>maker</b>: adds customers/accounts and proposes ledger entries, deletes and imports.
+<b>checker</b>: approves or rejects ledger changes (never their own). <b>viewer</b>: views and generates statements.
+<b>admin</b>: everything, including users.</p></div>
+{% endblock %}
