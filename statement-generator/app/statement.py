@@ -7,14 +7,19 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import db
 from .config import BASE_DIR, bank_config, is_uat
-from .money import dmy, fmt, fmt_bal, parse_date
+from .money import dmy, fmt, fmt_abs, fmt_bal, fmt_plain, parse_date
 
 FIRST_PAGE_ROWS = 24
-OTHER_PAGE_ROWS = 38
+OTHER_PAGE_ROWS = 34
 
 env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                   autoescape=select_autoescape(["html"]))
-env.filters.update(fmt=fmt, fmt_bal=fmt_bal, dmy=dmy)
+env.filters.update(fmt=fmt, fmt_abs=fmt_abs, fmt_bal=fmt_bal, fmt_plain=fmt_plain, dmy=dmy)
+
+
+def _stamp(t: datetime) -> str:
+    """Statement date like the bank's: 11/12/26 5:43 PM (no leading zero on the hour)."""
+    return f"{t:%d/%m/%y} {t.hour % 12 or 12}:{t:%M %p}"
 
 
 def build(account_id: int, date_from: str, date_to: str) -> dict:
@@ -59,7 +64,7 @@ def build(account_id: int, date_from: str, date_to: str) -> dict:
 
     return {"bank": bank_config(), "customer": dict(cust), "account": dict(acct),
             "period_from": dmy(d_from), "period_to": dmy(d_to),
-            "generated": datetime.now().strftime("%d/%m/%y %I:%M %p"),
+            "generated": _stamp(datetime.now()),
             "opening": opening, "closing": bal, "pages": pages, "uat": is_uat()}
 
 

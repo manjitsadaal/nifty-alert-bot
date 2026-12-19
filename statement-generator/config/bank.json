@@ -6,5 +6,10 @@
   "phone": "00000-000000",
   "logo_path": "",
   "header_color": "#9c3a12",
-  "footer_note": "This is a computer-generated statement and does not require a signature."
+  "footer_note": "This is a computer-generated statement and does not require a signature.",
+  "watermark_lines": [
+    "DEMO COOPERATIVE",
+    "BANK LTD.,",
+    "DEMO CITY"
+  ]
 }

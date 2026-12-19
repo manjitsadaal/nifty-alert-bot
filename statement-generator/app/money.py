@@ -23,6 +23,16 @@ def fmt(paise: int) -> str:
     return f"{sign}{p // 100:,}.{p % 100:02d}"
 
 
+def fmt_abs(paise: int) -> str:
+    return fmt(abs(paise))
+
+
+def fmt_plain(paise: int) -> str:
+    """Amount without thousands separators, as the bank prints the opening balance."""
+    p = abs(paise)
+    return f"{p // 100}.{p % 100:02d}"
+
+
 def fmt_bal(paise: int) -> str:
     """Balance with Cr/Dr suffix."""
     return f"{fmt(abs(paise))} {'Cr' if paise >= 0 else 'Dr'}"

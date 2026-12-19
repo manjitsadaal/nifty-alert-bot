@@ -11,13 +11,14 @@ from app.money import fmt_bal, to_paise  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def seed(n_extra=0):
+def seed(n_extra=0, key=None):
+    key = n_extra if key is None else key
     db.init_db()
     with db.connect() as con:
         cid = con.execute("INSERT INTO customers(customer_id,name) VALUES (?,?)",
-                          (f"T{n_extra}", "TEST")).lastrowid
+                          (f"T{key}", "TEST")).lastrowid
         aid = con.execute("INSERT INTO accounts(customer_ref,account_number,branch_code,opening_balance) "
-                          "VALUES (?,?,?,?)", (cid, f"ACC{n_extra}", "1001", to_paise("25000"))).lastrowid
+                          "VALUES (?,?,?,?)", (cid, f"ACC{key}", "1001", to_paise("25000"))).lastrowid
         rows = from_csv((ROOT / "sample_data/demo_ledger.csv").read_bytes())["rows"]
         for i in range(n_extra):
             rows.append({"date": "15-11-2026", "branch": "1001", "particulars": f"UPI/TEST/{i}",
@@ -56,3 +57,13 @@ def test_pdf_round_trip_multi_page():
     assert parsed["opening_balance"] == to_paise("25000")
     assert check_balances(parsed["opening_balance"], parsed["rows"]) == []
     assert d["pages"][-1]["grand_withdrawal"] == sum(r["withdrawal"] for r in parsed["rows"])
+
+
+def test_planned_pages_match_rendered_pages():
+    import io
+
+    import pdfplumber
+    for extra in (14, 15, 48, 49, 200):
+        aid = seed(extra, key=f"p{extra}")
+        pdf, d = statement.render_pdf(aid, "01-09-2026", "30-11-2026")
+        assert len(pdfplumber.open(io.BytesIO(pdf)).pages) == len(d["pages"]), extra
