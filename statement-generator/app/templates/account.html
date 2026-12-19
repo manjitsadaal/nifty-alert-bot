@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>A/C {{ a.account_number }} &mdash; <a href="/customers/{{ c.id }}">{{ c.name }}</a></h2>
+<span class="muted">{{ a.account_type or '' }} | {{ a.branch_name or '' }} ({{ a.branch_code or '' }}) | IFSC {{ a.ifsc or '' }} |
+Opening balance {{ a.opening_balance|fmt_bal }} | Current balance <b>{{ closing|fmt_bal }}</b></span></div>
+
+<div class="card"><h2>Generate statement</h2>
+<form class="grid" method="get" action="/accounts/{{ a.id }}/statement" target="_blank">
+ <label>From<input name="date_from" value="{{ first|dmy if first else '' }}" placeholder="dd-mm-yyyy" required></label>
+ <label>To<input name="date_to" value="{{ last|dmy if last else '' }}" placeholder="dd-mm-yyyy" required></label>
+ <div><button>Download PDF</button></div>
+ <div><button name="preview" value="1" class="secondary">HTML preview</button></div>
+</form></div>
+
+<div class="card"><h2>Import ledger (PDF / Excel / CSV)</h2>
+<form method="post" action="/accounts/{{ a.id }}/import" enctype="multipart/form-data">
+ <input type="file" name="file" accept=".pdf,.xlsx,.csv" required> <button>Upload &amp; review</button>
+</form>
+<p class="muted">Excel/CSV columns: date, branch, particulars, withdrawal, deposit, balance (optional). Rows are shown for review before saving.</p></div>
+
+<div class="card"><h2>Add entry</h2>
+<form class="grid" method="post" action="/accounts/{{ a.id }}/transactions">
+ <label>Date *<input name="txn_date" placeholder="dd-mm-yyyy" required></label>
+ <label>Branch code<input name="branch_code" value="{{ a.branch_code or '' }}"></label>
+ <label>Particulars *<input name="particulars" required></label>
+ <label>Withdrawal<input name="withdrawal" value="0"></label>
+ <label>Deposit<input name="deposit" value="0"></label>
+ <div><button>Add</button></div>
+</form></div>
+
+<div class="card"><h2>Ledger ({{ rows|length }} entries)</h2>
+<table><tr><th>Date</th><th>Branch</th><th>Particulars</th><th class="r">Withdrawal</th><th class="r">Deposit</th><th class="r">Balance</th><th>Source</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.txn_date|dmy }}</td><td>{{ r.branch_code or '' }}</td><td>{{ r.particulars }}</td>
+<td class="r">{{ r.withdrawal|fmt }}</td><td class="r">{{ r.deposit|fmt }}</td><td class="r">{{ r.balance|fmt_bal }}</td>
+<td class="muted">{{ r.source }}</td>
+<td><form method="post" action="/transactions/{{ r.id }}/delete" onsubmit="return confirm('Delete this entry?')"><button class="small">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="8" class="muted">No entries.</td></tr>{% endfor %}</table></div>
+{% endblock %}

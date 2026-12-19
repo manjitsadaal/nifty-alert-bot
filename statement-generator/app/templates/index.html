@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Customers</h2>
+<form method="get"><input name="q" value="{{ q }}" placeholder="Search name, customer id, account no"> <button>Search</button></form>
+<table><tr><th>Customer Id</th><th>Name</th><th>City</th><th>Accounts</th></tr>
+{% for c in customers %}<tr><td><a href="/customers/{{ c.id }}">{{ c.customer_id }}</a></td><td>{{ c.name }}</td><td>{{ c.city or '' }}</td><td>{{ c.n_acc }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No customers yet.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Add customer</h2>
+<form class="grid" method="post" action="/customers">
+ <label>Customer Id *<input name="customer_id" required></label>
+ <label>Name *<input name="name" required></label>
+ <label>Address line 1<input name="address1"></label>
+ <label>Address line 2<input name="address2"></label>
+ <label>City / PIN<input name="city"></label>
+ <label>State<input name="state"></label>
+ <label>Country<input name="country" value="INDIA"></label>
+ <label>Mobile (masked)<input name="mobile" placeholder="XXXXXX1234"></label>
+ <label>Email (masked)<input name="email"></label>
+ <label>Joint with<input name="joint_with"></label>
+ <div><button>Add customer</button></div>
+</form></div>
+{% endblock %}

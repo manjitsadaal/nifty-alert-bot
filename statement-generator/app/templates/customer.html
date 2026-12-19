@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>{{ c.name }} <span class="muted">({{ c.customer_id }})</span></h2>
+<form class="grid" method="post" action="/customers/{{ c.id }}/edit">
+ <label>Name<input name="name" value="{{ c.name }}"></label>
+ <label>Address line 1<input name="address1" value="{{ c.address1 or '' }}"></label>
+ <label>Address line 2<input name="address2" value="{{ c.address2 or '' }}"></label>
+ <label>City / PIN<input name="city" value="{{ c.city or '' }}"></label>
+ <label>State<input name="state" value="{{ c.state or '' }}"></label>
+ <label>Country<input name="country" value="{{ c.country or '' }}"></label>
+ <label>Mobile<input name="mobile" value="{{ c.mobile or '' }}"></label>
+ <label>Email<input name="email" value="{{ c.email or '' }}"></label>
+ <label>Joint with<input name="joint_with" value="{{ c.joint_with or '' }}"></label>
+ <div><button>Save</button></div>
+</form></div>
+<div class="card"><h2>Accounts</h2>
+<table><tr><th>A/C Number</th><th>Type</th><th>Branch</th><th>Status</th></tr>
+{% for a in accounts %}<tr><td><a href="/accounts/{{ a.id }}">{{ a.account_number }}</a></td><td>{{ a.account_type or '' }}</td><td>{{ a.branch_name or '' }} {{ a.branch_code or '' }}</td><td>{{ a.status }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No accounts.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Add account</h2>
+<form class="grid" method="post" action="/customers/{{ c.id }}/accounts">
+ <label>A/C Number *<input name="account_number" required></label>
+ <label>Account type<input name="account_type" placeholder="SB A/C"></label>
+ <label>Open date<input name="open_date" placeholder="dd-mm-yyyy"></label>
+ <label>Status<input name="status" value="Active"></label>
+ <label>O/D limit<input name="od_limit" value="NA"></label>
+ <label>Branch name<input name="branch_name"></label>
+ <label>Branch code<input name="branch_code"></label>
+ <label>IFSC<input name="ifsc"></label>
+ <label>Opening balance (before first entry)<input name="opening_balance" value="0.00"></label>
+ <div><button>Add account</button></div>
+</form></div>
+{% endblock %}

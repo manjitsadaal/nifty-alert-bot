@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 12mm 10mm 12mm 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 9pt; color: #000; margin: 0; }
+  .page { position: relative; page-break-after: always; min-height: 270mm; }
+  .page:last-child { page-break-after: auto; }
+  .watermark { position: absolute; top: 95mm; left: 0; right: 0; text-align: center;
+               transform: rotate(-28deg); font-weight: bold; pointer-events: none; z-index: 0; }
+  .watermark.uat { color: rgba(200, 0, 0, 0.16); font-size: 40pt; line-height: 1.1; }
+  .watermark.brand { color: rgba(0, 0, 0, 0.10); font-size: 26pt; }
+  .uat-banner { background: #c00000; color: #fff; text-align: center; font-weight: bold;
+                font-size: 8pt; padding: 2px 0; letter-spacing: 1px; margin-bottom: 3mm; }
+  .head { display: flex; align-items: flex-start; }
+  .head .logo { width: 42mm; height: 12mm; }
+  .head .logo img { max-width: 42mm; max-height: 12mm; }
+  .head .title { flex: 1; text-align: center; padding-right: 42mm; }
+  .head .title .bank { font-size: 13pt; font-weight: bold; }
+  .head .title .branch { font-size: 9pt; font-weight: bold; margin-top: 1mm; }
+  .info { display: flex; justify-content: space-between; margin-top: 12mm; }
+  .info table td { padding: 0.6mm 0; vertical-align: top; }
+  .info .k { font-weight: bold; width: 28mm; }
+  .info .v { font-weight: bold; }
+  .info .right .k { width: 38mm; }
+  .period { text-align: center; font-weight: bold; margin: 3mm 0 1.5mm 0; }
+  .period span { display: inline-block; margin: 0 6mm; }
+  table.ledger { width: 100%; border-collapse: collapse; position: relative; z-index: 1; }
+  table.ledger th { background: {{ bank.header_color or '#9c3a12' }}; color: #fff; font-weight: bold;
+                    padding: 1.5mm 1mm; border-right: 1px solid #fff; font-size: 9pt; text-align: center; }
+  table.ledger td { padding: 0.55mm 1.2mm; border-left: 1px solid #000; border-right: 1px solid #000;
+                    white-space: nowrap; }
+  table.ledger td.c { text-align: center; }
+  table.ledger td.r { text-align: right; }
+  table.ledger td.p { max-width: 70mm; overflow: hidden; text-overflow: clip; }
+  table.ledger tr.spacer td { height: 6mm; }
+  table.ledger tr.closing td { padding-bottom: 1mm; }
+  table.ledger tr.total td { border: 1px solid #000; }
+  .col-date { width: 20mm; } .col-br { width: 13mm; } .col-w, .col-d { width: 25mm; } .col-b { width: 24mm; }
+  .footer { display: flex; justify-content: space-between; margin-top: 2mm; font-size: 9pt; }
+  .footer .note { font-weight: bold; font-size: 10.5pt; text-align: center; flex: 1; padding-top: 12mm; }
+  .footer .contact { width: 45mm; font-weight: bold; line-height: 2; }
+  .end { text-align: center; font-weight: bold; margin-top: 4mm; }
+  .contd { font-size: 8pt; margin-bottom: 2mm; }
+</style>
+</head>
+<body>
+{% set total_pages = pages|length %}
+{% for pg in pages %}
+<div class="page">
+  {% if uat %}
+  <div class="uat-banner">UAT / TEST ENVIRONMENT &mdash; SPECIMEN ONLY &mdash; NOT A VALID BANK STATEMENT</div>
+  <div class="watermark uat">UAT SPECIMEN<br>NOT VALID</div>
+  {% else %}
+  <div class="watermark brand">{{ bank.bank_name }}</div>
+  {% endif %}
+
+  <div class="head">
+    <div class="logo">{% if logo %}<img src="{{ logo }}">{% endif %}</div>
+    <div class="title">
+      <div class="bank">{{ bank.bank_name }}{% if bank.head_office %}; {{ bank.head_office }}{% endif %}</div>
+      <div class="branch">{{ account.branch_name or "" }}</div>
+    </div>
+  </div>
+
+  {% if loop.first %}
+  <div class="info">
+    <table class="left">
+      <tr><td class="k">Name:</td><td class="v">{{ customer.name }}</td></tr>
+      <tr><td class="k" rowspan="2" style="vertical-align:middle">Address:</td><td class="v">{{ customer.address1 or '' }}</td></tr>
+      <tr><td class="v">{{ customer.address2 or '' }}</td></tr>
+      <tr><td class="k">City:</td><td class="v">{{ customer.city or '' }}</td></tr>
+      <tr><td class="k">State:</td><td class="v">{{ customer.state or '' }}</td></tr>
+      <tr><td class="k">Country:</td><td class="v">{{ customer.country or '' }}</td></tr>
+      <tr><td class="k">Mobile No:</td><td class="v">{{ customer.mobile or '' }}</td></tr>
+      <tr><td class="k">Email:</td><td class="v">{{ (customer.email or '')|upper }}</td></tr>
+      <tr><td class="k">Branch:</td><td class="v">{{ account.branch_name or '' }}</td></tr>
+      <tr><td class="k">Ifsc Code:</td><td class="v">{{ account.ifsc or '' }}</td></tr>
+      <tr><td class="k">Joint With:</td><td class="v">{{ customer.joint_with or ',' }}</td></tr>
+    </table>
+    <table class="right">
+      <tr><td class="k">Customer Id:</td><td class="v">{{ customer.customer_id }}</td></tr>
+      <tr><td class="k">Account Type:</td><td class="v">{{ account.account_type or '' }}</td></tr>
+      <tr><td class="k">A/C Number:</td><td class="v">{{ account.account_number }}</td></tr>
+      <tr><td class="k">A/C Open Date:</td><td class="v">{{ account.open_date|dmy if account.open_date else '' }}</td></tr>
+      <tr><td class="k">A/C Status:</td><td class="v">{{ account.status or '' }}</td></tr>
+      <tr><td class="k">O/D Limit:</td><td>{{ account.od_limit or 'NA' }}</td></tr>
+      <tr><td class="k">Statement Date:</td><td class="v">{{ generated }}</td></tr>
+    </table>
+  </div>
+  <div class="period">Statement Period: <span>{{ period_from }}</span> to <span>{{ period_to }}</span></div>
+  {% else %}
+  <div class="contd">A/C Number: <b>{{ account.account_number }}</b> &nbsp; Name: <b>{{ customer.name }}</b>
+    &nbsp; Period: <b>{{ period_from }} to {{ period_to }}</b> (continued)</div>
+  {% endif %}
+
+  <table class="ledger">
+    <thead><tr>
+      <th class="col-date">DATE</th><th class="col-br">BRANCH</th><th>PARTICULARS</th>
+      <th class="col-w">WITHDRAWALS</th><th class="col-d">DEPOSITS</th><th class="col-b">BALANCE</th>
+    </tr></thead>
+    <tbody>
+      {% if loop.first %}
+      <tr><td></td><td></td><td class="p">Opening Balance :</td><td></td><td></td>
+          <td class="r">{{ opening|fmt_bal }}</td></tr>
+      {% else %}
+      <tr><td></td><td></td><td class="p">Brought Forward :</td><td></td><td></td>
+          <td class="r">{{ pages[loop.index0 - 1].balance|fmt_bal }}</td></tr>
+      {% endif %}
+      {% for r in pg.rows %}
+      <tr>
+        <td class="c">{{ r.date }}</td><td class="c">{{ r.branch }}</td><td class="p">{{ r.particulars }}</td>
+        <td class="r">{{ r.withdrawal|fmt }}</td><td class="r">{{ r.deposit|fmt }}</td>
+        <td class="r">{{ r.balance|fmt_bal }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="spacer"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      {% if loop.last %}
+      <tr class="closing"><td></td><td></td><td class="p">Closing Balance :</td><td></td><td></td>
+          <td class="r">{{ closing|fmt_bal }}</td></tr>
+      {% else %}
+      <tr class="closing"><td></td><td></td><td class="p">Carried Forward :</td><td></td><td></td>
+          <td class="r">{{ pg.balance|fmt_bal }}</td></tr>
+      {% endif %}
+      <tr class="total"><td colspan="3">Page Total</td>
+          <td class="r">{{ pg.withdrawal|fmt }}</td><td class="r">{{ pg.deposit|fmt }}</td>
+          <td class="r">{{ pg.balance|fmt_bal }}</td></tr>
+      <tr class="total"><td colspan="3">Grand Total</td>
+          <td class="r">{{ pg.grand_withdrawal|fmt }}</td><td class="r">{{ pg.grand_deposit|fmt }}</td>
+          <td class="r">{{ pg.balance|fmt_bal }}</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <div class="note">{% if loop.last %}{{ bank.footer_note }}{% endif %}</div>
+    <div class="contact">
+      Page {{ loop.index }} of {{ total_pages }}<br>
+      {{ bank.website }}<br>{{ bank.email }}<br>{{ bank.phone }}
+    </div>
+  </div>
+  {% if loop.last %}<div class="end">****************END OF STATEMENT****************</div>{% endif %}
+</div>
+{% endfor %}
+</body>
+</html>

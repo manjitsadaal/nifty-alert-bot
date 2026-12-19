@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block body %}
+<div class="card"><h2>Review import into A/C {{ a.account_number }}</h2>
+<p class="muted">Source: {{ imp.source }} &mdash; {{ rows|length }} rows. Nothing is saved until you confirm.</p>
+{% if acct_mismatch %}<div class="warn err">File is for account {{ hdr_acct }}, not {{ a.account_number }}. Check before confirming.</div>{% endif %}
+{% if overlap %}<div class="warn">This account already has {{ overlap }} entries on or after the first imported date. Confirming may create duplicates.</div>{% endif %}
+{% if file_open is not none %}
+ <p>Opening balance in file: <b>{{ file_open|fmt_bal }}</b> &nbsp; Ledger balance before first row: <b>{{ ledger_open|fmt_bal }}</b>
+ {% if file_open != ledger_open %}<span class="err">(differs)</span>{% else %}<span class="ok">(matches)</span>{% endif %}</p>
+{% endif %}
+{% if issues %}<div class="warn err">{{ issues|length }} row(s) where the file's balance does not match the recomputed balance (highlighted).</div>
+{% else %}<p class="ok">All balances check out.</p>{% endif %}
+<form method="post" action="/imports/{{ imp.id }}/confirm">
+ {% if file_open is not none and existing_count == 0 %}
+ <label style="flex-direction:row;gap:6px"><input type="checkbox" name="set_opening" value="1" checked> Set account opening balance to {{ file_open|fmt_bal }} (ledger is empty)</label><br>
+ {% endif %}
+ <button>Confirm &amp; save {{ rows|length }} rows</button>
+ <button formaction="/imports/{{ imp.id }}/cancel" class="secondary">Cancel</button>
+</form></div>
+<div class="card"><table>
+<tr><th>#</th><th>Date</th><th>Branch</th><th>Particulars</th><th class="r">Withdrawal</th><th class="r">Deposit</th><th class="r">Balance (file)</th><th class="r">Balance (computed)</th></tr>
+{% for r in rows %}<tr class="{{ '' if r.ok else 'bad' }}"><td>{{ loop.index }}</td><td>{{ r.date }}</td><td>{{ r.branch }}</td><td>{{ r.particulars }}</td>
+<td class="r">{{ r.withdrawal|fmt }}</td><td class="r">{{ r.deposit|fmt }}</td>
+<td class="r">{{ r.balance|fmt_bal if r.balance is not none else '' }}</td>
+<td class="r">{{ r.computed_balance|fmt_bal if r.computed_balance is not none else '' }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
