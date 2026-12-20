@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% block title %}Verify change{% endblock %}{% block code %}APPRQ{% endblock %}{% block body %}
 <div class="card"><h2>Change #{{ ch.id }}: {{ ch.kind }} &mdash; A/C <a href="/accounts/{{ a.id }}">{{ a.account_number }}</a></h2>
 <p class="muted">Status: <b>{{ ch.status }}</b> &nbsp; Maker: {{ ch.maker }} ({{ ch.created_at }})
 {% if ch.checker %} &nbsp; Checker: {{ ch.checker }} ({{ ch.decided_at }}){% endif %}

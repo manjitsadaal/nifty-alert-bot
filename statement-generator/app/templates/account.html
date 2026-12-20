@@ -1,14 +1,21 @@
-{% extends "base.html" %}{% block body %}
-<div class="card"><h2>A/C {{ a.account_number }} &mdash; <a href="/customers/{{ c.id }}">{{ c.name }}</a></h2>
-<span class="muted">{{ a.account_type or '' }} | {{ a.branch_name or '' }} ({{ a.branch_code or '' }}) | IFSC {{ a.ifsc or '' }} |
-Opening balance {{ a.opening_balance|fmt_bal }} | Current balance <b>{{ closing|fmt_bal }}</b></span></div>
+{% extends "base.html" %}{% block title %}Account ledger &middot; {{ a.account_number }}{% endblock %}{% block code %}ACCTLDG{% endblock %}{% block body %}
+<div class="card"><h2>Account summary</h2>
+<div class="kv">
+ <div><span>Account number</span><b>{{ a.account_number }}</b></div>
+ <div><span>Customer</span><b><a href="/customers/{{ c.id }}">{{ c.name }}</a></b></div>
+ <div><span>Customer Id</span><b>{{ c.customer_id }}</b></div>
+ <div><span>Account type</span><b>{{ a.account_type or '-' }}</b></div>
+ <div><span>Branch</span><b>{{ a.branch_name or '-' }} ({{ a.branch_code or '-' }})</b></div>
+ <div><span>IFSC</span><b>{{ a.ifsc or '-' }}</b></div>
+ <div><span>Opening balance</span><b>{{ a.opening_balance|fmt_bal }}</b></div>
+ <div><span>Current balance</span><b style="color:var(--navy);font-size:15px">{{ closing|fmt_bal }}</b></div>
+</div></div>
 
-<div class="card"><h2>Generate statement</h2>
+<div class="card"><h2>Generate account statement</h2>
 <form class="grid" method="get" action="/accounts/{{ a.id }}/statement" target="_blank">
- <label>From<input name="date_from" value="{{ first|dmy if first else '' }}" placeholder="dd-mm-yyyy" required></label>
- <label>To<input name="date_to" value="{{ last|dmy if last else '' }}" placeholder="dd-mm-yyyy" required></label>
- <div><button>Download PDF</button></div>
- <div><button name="preview" value="1" class="secondary">HTML preview</button></div>
+ <label><span>From date <b class="err">*</b></span><input name="date_from" value="{{ first|dmy if first else '' }}" placeholder="dd-mm-yyyy" required></label>
+ <label><span>To date <b class="err">*</b></span><input name="date_to" value="{{ last|dmy if last else '' }}" placeholder="dd-mm-yyyy" required></label>
+ <div style="display:flex;gap:8px;grid-column:span 2"><button>Download PDF</button><button name="preview" value="1" class="secondary">Preview on screen</button></div>
 </form></div>
 
 {% if ENTRY and can(user, "propose") %}
@@ -18,23 +25,23 @@ Opening balance {{ a.opening_balance|fmt_bal }} | Current balance <b>{{ closing|
 </form>
 <p class="muted">Excel/CSV columns: date, branch, particulars, withdrawal, deposit, balance (optional). Imports wait for a checker's approval.</p></div>
 
-<div class="card"><h2>Propose entry</h2>
+<div class="card"><h2>Transaction entry (subject to verification)</h2>
 <form class="grid" method="post" action="/accounts/{{ a.id }}/transactions">
- <label>Date *<input name="txn_date" placeholder="dd-mm-yyyy" required></label>
+ <label><span>Date <b class="err">*</b></span><input name="txn_date" placeholder="dd-mm-yyyy" required></label>
  <label>Branch code<input name="branch_code" value="{{ a.branch_code or '' }}"></label>
- <label>Particulars *<input name="particulars" required></label>
+ <label><span>Particulars <b class="err">*</b></span><input name="particulars" required></label>
  <label>Withdrawal<input name="withdrawal" value="0"></label>
  <label>Deposit<input name="deposit" value="0"></label>
  <div><button>Submit for approval</button></div>
 </form></div>
 {% endif %}
 
-{% if pending %}<div class="card"><h2>Waiting for approval</h2>
+{% if pending %}<div class="card"><h2>Pending verification</h2>
 <table><tr><th>#</th><th>Type</th><th>Source</th><th>Maker</th><th>Created</th></tr>
 {% for p in pending %}<tr><td><a href="/changes/{{ p.id }}">{{ p.id }}</a></td><td>{{ p.kind }}</td><td class="muted">{{ p.source or '' }}</td><td>{{ p.maker }}</td><td class="muted">{{ p.created_at }}</td></tr>{% endfor %}
 </table></div>{% endif %}
 
-<div class="card"><h2>Ledger ({{ rows|length }} entries)</h2>
+<div class="card"><h2>Ledger &middot; {{ rows|length }} entries</h2>
 <table><tr><th>Date</th><th>Branch</th><th>Particulars</th><th class="r">Withdrawal</th><th class="r">Deposit</th><th class="r">Balance</th><th>Source</th><th></th></tr>
 {% for r in rows %}<tr><td>{{ r.txn_date|dmy }}</td><td>{{ r.branch_code or '' }}</td><td>{{ r.particulars }}</td>
 <td class="r">{{ r.withdrawal|fmt }}</td><td class="r">{{ r.deposit|fmt }}</td><td class="r">{{ r.balance|fmt_bal }}</td>

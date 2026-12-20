@@ -1,15 +1,22 @@
-{% extends "base.html" %}{% block body %}
-{% if n_pending %}<div class="warn"><a href="/changes">{{ n_pending }} ledger change(s) waiting for approval</a></div>{% endif %}
-<div class="card"><h2>Customers</h2>
-<form method="get"><input name="q" value="{{ q }}" placeholder="Search name, customer id, account no"> <button>Search</button></form>
-<table><tr><th>Customer Id</th><th>Name</th><th>City</th><th>Accounts</th></tr>
-{% for c in customers %}<tr><td><a href="/customers/{{ c.id }}">{{ c.customer_id }}</a></td><td>{{ c.name }}</td><td>{{ c.city or '' }}</td><td>{{ c.n_acc }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No customers yet.</td></tr>{% endfor %}</table></div>
+{% extends "base.html" %}{% block title %}Customer inquiry{% endblock %}{% block code %}CUSTINQ{% endblock %}{% block body %}
+<div class="tiles">
+ <div class="tile"><span>Customers</span><b>{{ stats.customers }}</b></div>
+ <div class="tile"><span>Accounts</span><b>{{ stats.accounts }}</b></div>
+ <div class="tile"><span>Ledger entries</span><b>{{ stats.txns }}</b></div>
+ <a class="tile {{ 'alert' if n_pending }}" href="/changes" style="text-decoration:none"><span>Pending verification</span><b>{{ n_pending }}</b></a>
+</div>
+<div class="card"><h2>Customer search</h2>
+<form method="get" style="display:flex;gap:8px;margin-bottom:12px">
+ <input name="q" value="{{ q }}" placeholder="Customer name, CIF / customer id or account number" style="flex:1;max-width:460px">
+ <button>Search</button>{% if q %}<a href="/" style="align-self:center">Clear</a>{% endif %}</form>
+<table><tr><th style="width:160px">Customer Id</th><th>Name</th><th>City</th><th class="r" style="width:90px">Accounts</th><th style="width:90px"></th></tr>
+{% for c in customers %}<tr><td><a href="/customers/{{ c.id }}">{{ c.customer_id }}</a></td><td>{{ c.name }}</td><td>{{ c.city or '' }}</td><td class="r">{{ c.n_acc }}</td><td><a href="/customers/{{ c.id }}">Open &rsaquo;</a></td></tr>
+{% else %}<tr><td colspan="5" class="muted">{{ 'No customer matches the search.' if q else 'No customers yet.' }}</td></tr>{% endfor %}</table></div>
 {% if ENTRY and can(user, "edit_master") %}
-<div class="card"><h2>Add customer</h2>
+<div class="card"><h2>Add customer (CIF creation)</h2>
 <form class="grid" method="post" action="/customers">
- <label>Customer Id *<input name="customer_id" required></label>
- <label>Name *<input name="name" required></label>
+ <label><span>Customer Id <b class="err">*</b></span><input name="customer_id" required></label>
+ <label><span>Name <b class="err">*</b></span><input name="name" required></label>
  <label>Address line 1<input name="address1"></label>
  <label>Address line 2<input name="address2"></label>
  <label>City / PIN<input name="city"></label>

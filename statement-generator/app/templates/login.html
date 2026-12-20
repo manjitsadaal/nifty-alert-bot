@@ -1,9 +1,24 @@
-{% extends "base.html" %}{% block body %}
-<div class="card" style="max-width:360px;margin:60px auto"><h2>Log in</h2>
-{% if message %}<p class="err">{{ message }}</p>{% endif %}
-<form method="post" action="/login" style="display:flex;flex-direction:column;gap:10px">
- <label>Username<input name="username" autocomplete="username" required autofocus></label>
- <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
- <button>Log in</button>
-</form></div>
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}{% block body %}
+<div style="display:flex;width:100%;max-width:820px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 8px 30px #0b254526">
+ <div style="flex:1;background:linear-gradient(160deg,#13315c,#0b2545);color:#fff;padding:36px 32px;display:flex;flex-direction:column;justify-content:space-between">
+  <div><div style="font-size:11px;letter-spacing:2px;color:#d4a017;text-transform:uppercase">Secure staff portal</div>
+  <h1 style="font-size:22px;margin:10px 0 6px">{{ BANK.bank_name }}</h1>
+  <div style="color:#b9c8dc">Statement Generation System</div></div>
+  <ul style="padding-left:18px;color:#cdd9e8;line-height:1.9;font-size:12.5px;margin:24px 0">
+   <li>Authorised bank staff only</li><li>All activity is recorded in the audit log</li>
+   <li>Sessions end after {{ IDLE_MINUTES }} minutes idle</li></ul>
+  <div style="font-size:11px;color:#7f95b3">{{ MODE }} environment</div>
+ </div>
+ <div style="flex:1;padding:36px 32px">
+  <h2 style="margin:0 0 4px;color:var(--navy)">Sign in</h2>
+  <p class="muted" style="margin:0 0 18px">Use your user ID and password.</p>
+  {% if message %}<div class="warn err">{{ message }}</div>{% endif %}
+  <form method="post" action="/login" style="display:flex;flex-direction:column;gap:14px">
+   <label>User ID<input name="username" autocomplete="username" required autofocus></label>
+   <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+   <button style="padding:9px">Sign in</button>
+  </form>
+  <p class="muted" style="margin-top:18px">Forgot your password? Contact the system administrator.</p>
+ </div>
+</div>
 {% endblock %}

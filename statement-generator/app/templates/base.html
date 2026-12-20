@@ -1,36 +1,160 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Statement Generator</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Home{% endblock %} | {{ BANK.bank_name }} - Statement Generation System</title>
 <style>
- body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f4f5f7;color:#222}
- header{background:#7a2e0e;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:20px}
- header a{color:#fff;text-decoration:none;font-weight:600}
- .mode{margin-left:auto;padding:3px 10px;border-radius:4px;font-weight:700;font-size:13px}
- .mode.uat{background:#ffd400;color:#000} .mode.prod{background:#1b8a3a}
- main{max-width:1150px;margin:20px auto;padding:0 16px}
- .card{background:#fff;border-radius:6px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px #0002}
- h2{margin-top:0;font-size:18px} table{border-collapse:collapse;width:100%}
- th,td{padding:5px 8px;border-bottom:1px solid #e5e5e5;text-align:left;font-size:13px}
- th{background:#f0e6e1} td.r,th.r{text-align:right}
- form.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 12px;align-items:end}
- label{font-size:12px;color:#555;display:flex;flex-direction:column;gap:2px}
- input,select{padding:5px 6px;border:1px solid #bbb;border-radius:4px;font-size:13px}
- button{padding:6px 12px;border:0;border-radius:4px;background:#7a2e0e;color:#fff;cursor:pointer;font-size:13px}
- button.secondary{background:#666} button.small{padding:2px 7px;font-size:11px;background:#a33}
- .bad{background:#ffe1e1} .warn{background:#fff6d6;padding:8px 12px;border-radius:4px;margin:8px 0}
- .ok{color:#1b8a3a;font-weight:600} .err{color:#b00;font-weight:600}
- .muted{color:#777;font-size:12px}
+ :root{--navy:#0b2545;--navy2:#13315c;--blue:#1d5fa8;--blue-l:#e8f0fa;--line:#c9d4e2;--bg:#e9edf2;
+       --txt:#1e2a38;--muted:#5d6b7c;--ok:#18794e;--err:#b42318;--warn:#fff4d6;--warn-b:#e7b416}
+ *{box-sizing:border-box}
+ body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;margin:0;background:var(--bg);color:var(--txt);font-size:13px;
+      display:flex;flex-direction:column;min-height:100vh}
+ a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+
+ /* ---- top bar ---- */
+ .topbar{background:linear-gradient(180deg,#0f2f57,var(--navy));color:#fff;display:flex;align-items:center;
+         gap:14px;padding:0 16px;height:54px;border-bottom:3px solid #d4a017}
+ .logo{width:36px;height:36px;border-radius:6px;background:#fff;color:var(--navy);display:flex;align-items:center;
+       justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;overflow:hidden}
+ .logo img{max-width:100%;max-height:100%}
+ .brand b{display:block;font-size:15px;letter-spacing:.3px}
+ .brand span{font-size:11px;color:#b9c8dc;text-transform:uppercase;letter-spacing:1px}
+ .tinfo{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:12px}
+ .tinfo .k{color:#9fb3cc;display:block;font-size:10px;text-transform:uppercase;letter-spacing:.8px}
+ .tinfo .v{font-weight:600}
+ .mode{padding:4px 10px;border-radius:3px;font-weight:700;font-size:11px;letter-spacing:1px}
+ .mode.uat{background:#ffd400;color:#000} .mode.prod{background:var(--ok);color:#fff}
+ .topbar form{margin:0}
+ .btn-out{background:transparent;border:1px solid #7f95b3;color:#fff;padding:5px 12px}
+ .btn-out:hover{background:#ffffff1f}
+
+ /* ---- command bar ---- */
+ .cmdbar{background:var(--navy2);color:#dbe5f1;display:flex;align-items:center;gap:10px;padding:6px 16px;font-size:12px}
+ .cmdbar input{width:130px;text-transform:uppercase;padding:4px 7px;border:1px solid #3d5c85;background:#0d2747;color:#fff;
+               border-radius:3px;font-family:Consolas,monospace;font-size:12px}
+ .cmdbar input::placeholder{color:#7f95b3}
+ .cmdbar button{padding:4px 10px;font-size:12px;background:#2f6fb5}
+ .crumb{margin-left:12px;color:#fff} .crumb .code{font-family:Consolas,monospace;background:#0d2747;padding:2px 6px;
+        border-radius:3px;margin-right:6px;color:#ffd970}
+
+ /* ---- layout ---- */
+ .shell{display:flex;flex:1;min-height:0}
+ nav.side{width:210px;background:#f7f9fc;border-right:1px solid var(--line);padding:10px 0;flex-shrink:0}
+ nav.side h4{margin:12px 14px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted)}
+ nav.side a{display:flex;justify-content:space-between;padding:7px 14px;color:var(--txt);border-left:3px solid transparent}
+ nav.side a:hover{background:var(--blue-l);text-decoration:none}
+ nav.side a.on{background:var(--blue-l);border-left-color:var(--blue);font-weight:600;color:var(--navy)}
+ nav.side a small{font-family:Consolas,monospace;color:#8796a8;font-size:10px}
+ nav.side .badge{background:var(--err);color:#fff;border-radius:9px;padding:0 6px;font-size:10px;font-family:inherit}
+ main{flex:1;padding:16px 20px;min-width:0}
+ main.bare{display:flex;align-items:center;justify-content:center;padding:40px 16px}
+
+ /* ---- panels ---- */
+ .card{background:#fff;border:1px solid var(--line);border-radius:4px;margin-bottom:14px;padding:0 14px 14px;
+       box-shadow:0 1px 2px #0b254514}
+ .card>h2:first-child{margin:0 -14px 12px;padding:8px 14px;font-size:13px;font-weight:600;color:#fff;letter-spacing:.3px;
+       background:linear-gradient(180deg,#2a6db5,var(--blue));border-radius:3px 3px 0 0;display:flex;align-items:center;gap:8px}
+ .card>h2:first-child a{color:#fff;text-decoration:underline}
+ .card>h2:first-child .muted{color:#d7e4f4}
+ h2{font-size:15px}
+
+ /* ---- tables ---- */
+ table{border-collapse:collapse;width:100%;font-size:12.5px}
+ th,td{padding:6px 8px;border:1px solid #dfe6ef;text-align:left;vertical-align:middle}
+ th{background:#eef3f9;color:#2b3d52;font-weight:600;white-space:nowrap}
+ tr:nth-child(even) td{background:#fafcfe}
+ tr:hover td{background:#f1f6fc}
+ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+ tr.bad td{background:#fde8e8 !important}
+
+ /* ---- forms ---- */
+ form.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;align-items:end}
+ label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px;font-weight:600}
+ input,select{padding:6px 8px;border:1px solid #b5c2d3;border-radius:3px;font-size:13px;font-family:inherit;background:#fff;color:var(--txt)}
+ input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px #1d5fa833;background:#fffef2}
+ input[readonly]{background:#f1f4f8}
+ button{padding:7px 14px;border:0;border-radius:3px;background:var(--blue);color:#fff;cursor:pointer;font-size:12.5px;font-weight:600;font-family:inherit}
+ button:hover{filter:brightness(1.1)}
+ button.secondary{background:#5d6b7c} button.small{padding:3px 8px;font-size:11px;background:var(--err)}
+
+ /* ---- messages ---- */
+ .warn{background:var(--warn);border:1px solid var(--warn-b);border-left-width:4px;padding:8px 12px;border-radius:3px;margin:8px 0}
+ .ok{color:var(--ok);font-weight:600} .err{color:var(--err);font-weight:600}
+ .muted{color:var(--muted);font-size:12px}
+ .prodbar{background:var(--ok);color:#fff;text-align:center;padding:4px;font-size:12px}
+
+ /* ---- key/value summary ---- */
+ .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid #dfe6ef;border-radius:3px;overflow:hidden}
+ .kv div{padding:7px 10px;border-right:1px solid #dfe6ef;border-bottom:1px solid #dfe6ef}
+ .kv span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+ .kv b{font-size:13px}
+ .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+ .tile{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:4px;padding:10px 14px}
+ .tile span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+ .tile b{display:block;font-size:22px;color:var(--navy);margin-top:2px}
+ .tile.alert{border-top-color:var(--err)} .tile.alert b{color:var(--err)}
+
+ /* ---- status bar ---- */
+ footer.status{background:#dfe5ec;border-top:1px solid var(--line);font-size:11px;color:#3b4b5e;display:flex;gap:0}
+ footer.status span{padding:4px 12px;border-right:1px solid var(--line)}
+ footer.status span:last-child{margin-left:auto;border-right:0}
+ @media (max-width:900px){nav.side{display:none} form.grid,.kv,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .tinfo .hide-s{display:none}}
 </style></head><body>
-<header><a href="/">Statement Generator</a>
+{% set path = request.url.path %}
+<div class="topbar">
+ <div class="logo">{% if BANK.logo_path %}<img src="/{{ BANK.logo_path }}" alt="">{% else %}{{ BANK.bank_name.split()[:2]|map('first')|join }}{% endif %}</div>
+ <div class="brand"><b>{{ BANK.bank_name }}</b><span>Statement Generation System</span></div>
+ <div class="tinfo">
+  <div class="hide-s"><span class="k">Business date</span><span class="v">{{ today() }}</span></div>
+  {% if user %}<div class="hide-s"><span class="k">User</span><span class="v">{{ user.username }} &middot; {{ user.role|upper }}</span></div>{% endif %}
+  <span class="mode {{ 'uat' if UAT else 'prod' }}">{{ MODE }}</span>
+  {% if user %}<form method="post" action="/logout"><button class="btn-out">Log out</button></form>{% endif %}
+ </div>
+</div>
 {% if user %}
- <a href="/changes">Approvals</a>
- {% if can(user, 'audit') %}<a href="/audit">Audit log</a>{% endif %}
- {% if can(user, 'users') %}<a href="/users">Users</a>{% endif %}
+<div class="cmdbar">
+ <form id="menuf" style="display:flex;gap:6px;margin:0" onsubmit="return goMenu()">
+  <label for="mc" style="color:#9fb3cc;font-size:11px;flex-direction:row;align-items:center">MENU</label>
+  <input id="mc" placeholder="e.g. CUSTINQ" autocomplete="off" list="menus">
+  <datalist id="menus">
+   <option value="HOME">Dashboard</option><option value="CUSTINQ">Customer inquiry</option>
+   <option value="APPRQ">Approval queue</option><option value="AUDIT">Audit log</option>
+   <option value="USRMNT">User maintenance</option><option value="PWDCHG">Change password</option>
+  </datalist>
+  <button>Go</button>
+ </form>
+ <span class="crumb"><span class="code">{% block code %}HOME{% endblock %}</span>{{ self.title() }}</span>
+</div>
 {% endif %}
-<span class="mode {{ 'uat' if UAT else 'prod' }}">{{ MODE }} MODE</span>
-{% if user %}<span style="font-size:13px">{{ user.username }} ({{ user.role }})</span>
- <a href="/password" style="font-size:13px">Password</a>
- <form method="post" action="/logout" style="margin:0"><button class="secondary">Log out</button></form>{% endif %}
-</header>
-{% if not ENTRY %}<div style="background:#1b8a3a;color:#fff;text-align:center;padding:4px;font-size:13px">
-Production: ledger data comes from core banking (CBS) only. Manual entry and file imports are disabled.</div>{% endif %}
-<main>{% block body %}{% endblock %}</main></body></html>
+{% if not ENTRY %}<div class="prodbar">Production: ledger data comes from core banking (CBS) only. Manual entry and file imports are disabled.</div>{% endif %}
+<div class="shell">
+{% if user %}
+<nav class="side">
+ <h4>Customer</h4>
+ <a href="/" class="{{ 'on' if path == '/' or path.startswith('/customers') }}">Customer inquiry <small>CUSTINQ</small></a>
+ <h4>Accounts</h4>
+ <a href="/" class="{{ 'on' if path.startswith('/accounts') }}">Account ledger <small>ACCTLDG</small></a>
+ <h4>Verification</h4>
+ <a href="/changes" class="{{ 'on' if path.startswith('/changes') }}">Approval queue <small>APPRQ</small></a>
+ {% if can(user, 'audit') or can(user, 'users') %}<h4>Administration</h4>{% endif %}
+ {% if can(user, 'audit') %}<a href="/audit" class="{{ 'on' if path == '/audit' }}">Audit log <small>AUDIT</small></a>{% endif %}
+ {% if can(user, 'users') %}<a href="/users" class="{{ 'on' if path == '/users' }}">User maintenance <small>USRMNT</small></a>{% endif %}
+ <h4>My profile</h4>
+ <a href="/password" class="{{ 'on' if path == '/password' }}">Change password <small>PWDCHG</small></a>
+</nav>
+{% endif %}
+<main class="{{ '' if user else 'bare' }}">{% block body %}{% endblock %}</main>
+</div>
+<footer class="status">
+ <span>{{ 'Ready' if user else 'Not signed in' }}</span>
+ {% if user %}<span>User: {{ user.username }}</span><span>Idle timeout: {{ IDLE_MINUTES }} min</span>{% endif %}
+ <span>Mode: {{ MODE }}</span>
+ <span>{{ BANK.bank_name }} &middot; Statement Generation System v1.0</span>
+</footer>
+{% if user %}<script>
+const MENUS={HOME:"/",CUSTINQ:"/",ACCTLDG:"/",APPRQ:"/changes",AUDIT:"/audit",USRMNT:"/users",PWDCHG:"/password"};
+function goMenu(){const c=document.getElementById("mc").value.trim().toUpperCase();
+ const i=document.getElementById("mc");if(MENUS[c]){location.href=MENUS[c]}else{i.value="";i.placeholder="Invalid: "+c;i.style.borderColor="#e5484d"}return false}
+document.addEventListener("keydown",e=>{if(e.key==="F2"){e.preventDefault();document.getElementById("mc").focus()}});
+</script>{% endif %}
+</body></html>

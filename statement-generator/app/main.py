@@ -1,5 +1,6 @@
 """Web portal: logins, customers, accounts, ledger with maker-checker, PDF statements."""
 import json
+from datetime import datetime
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from . import auth, db, importers, statement
-from .config import COOKIE_SECURE, MODE, data_entry_allowed, is_uat
+from .config import COOKIE_SECURE, MODE, bank_config, data_entry_allowed, is_uat
 from .money import dmy, fmt, fmt_bal, parse_date, to_paise
 
 @asynccontextmanager
@@ -20,7 +21,9 @@ async def lifespan(_app):
 app = FastAPI(title="Statement Generator", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters.update(fmt=fmt, fmt_bal=fmt_bal, dmy=dmy)
-templates.env.globals.update(MODE=MODE, UAT=is_uat(), ENTRY=data_entry_allowed(), can=auth.can)
+templates.env.globals.update(MODE=MODE, UAT=is_uat(), ENTRY=data_entry_allowed(), can=auth.can,
+                             BANK=bank_config(), IDLE_MINUTES=auth.IDLE_MINUTES,
+                             today=lambda: datetime.now().strftime("%d-%m-%Y"))
 
 PUBLIC_PATHS = {"/login"}
 PROD_LOCK_MSG = "Disabled in production: ledger data comes from core banking (CBS) only."
@@ -181,7 +184,10 @@ def index(request: Request, q: str = ""):
             "(SELECT 1 FROM accounts a WHERE a.customer_ref=c.id AND a.account_number LIKE ?) "
             "ORDER BY c.name", (like, like, like)).fetchall()
         n_pending = con.execute("SELECT COUNT(*) FROM pending_changes WHERE status='pending'").fetchone()[0]
-    return page(request, "index.html", customers=customers, q=q, n_pending=n_pending)
+        stats = {"customers": con.execute("SELECT COUNT(*) FROM customers").fetchone()[0],
+                 "accounts": con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],
+                 "txns": con.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]}
+    return page(request, "index.html", customers=customers, q=q, n_pending=n_pending, stats=stats)
 
 
 CUSTOMER_FIELDS = ["customer_id", "name", "address1", "address2", "city", "state",

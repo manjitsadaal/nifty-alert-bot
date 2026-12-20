@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}{% block code %}AUDIT{% endblock %}{% block body %}
 <div class="card"><h2>Audit log (latest 500)</h2><table><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr>
 {% for l in logs %}<tr><td>{{ l.ts }}</td><td>{{ l.username or "" }}</td><td>{{ l.action }}</td><td class="muted">{{ l.detail }}</td></tr>{% endfor %}</table></div>
 {% endblock %}

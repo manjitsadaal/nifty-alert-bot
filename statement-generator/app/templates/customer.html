@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}{% block title %}Customer details{% endblock %}{% block code %}CUSTINQ{% endblock %}{% block body %}
 <div class="card"><h2>{{ c.name }} <span class="muted">({{ c.customer_id }})</span></h2>
 <form class="grid" method="post" action="/customers/{{ c.id }}/edit">
  <label>Name<input name="name" value="{{ c.name }}"></label>
