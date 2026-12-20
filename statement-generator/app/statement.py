@@ -83,8 +83,15 @@ def render_html(data: dict) -> str:
     return env.get_template("statement.html").render(logo=_logo_data_uri(data["bank"]), **data)
 
 
+class PdfEngineMissing(RuntimeError):
+    """WeasyPrint is installed but its system libraries (Pango/GTK) are not."""
+
+
 def render_pdf(account_id: int, date_from: str, date_to: str, username: str | None = None) -> tuple[bytes, dict]:
-    from weasyprint import HTML
+    try:
+        from weasyprint import HTML
+    except OSError as e:  # GTK/Pango libraries missing (common on Windows)
+        raise PdfEngineMissing(str(e)) from e
     data = build(account_id, date_from, date_to)
     pdf = HTML(string=render_html(data), base_url=str(BASE_DIR)).write_pdf()
     with db.connect() as con:

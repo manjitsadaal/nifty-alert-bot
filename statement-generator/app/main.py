@@ -465,6 +465,11 @@ def statement_pdf(request: Request, aid: int, date_from: str, date_to: str, prev
         pdf, data = statement.render_pdf(aid, date_from, date_to, username=uname(request))
     except ValueError as e:
         return error(request, str(e), f"/accounts/{aid}")
+    except statement.PdfEngineMissing:
+        return error(request, "The PDF engine (WeasyPrint) can't find the Pango/GTK libraries on this computer. "
+                     "On Windows, install MSYS2, run 'pacman -S mingw-w64-x86_64-pango', and set "
+                     "WEASYPRINT_DLL_DIRECTORIES=C:\\msys64\\mingw64\\bin. See the README. "
+                     "Meanwhile, use Preview to see the statement on screen.", f"/accounts/{aid}")
     name = f"{'UAT_' if data['uat'] else ''}Statement-{data['period_from']}-till-{data['period_to']}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{name}"'})

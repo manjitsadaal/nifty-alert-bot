@@ -40,6 +40,17 @@ python run.py            # open http://127.0.0.1:8000
 ```
 Tests: `python -m pytest -q tests`
 
+## Windows: PDF engine setup
+
+WeasyPrint needs the Pango libraries, which Windows doesn't have. Without them, PDF download fails (HTML preview still works).
+
+1. Install MSYS2 from https://www.msys2.org (default folder `C:\msys64`).
+2. Open the "MSYS2 MINGW64" shell and run: `pacman -S mingw-w64-x86_64-pango`
+3. In PowerShell, before `python run.py`:
+   `$env:WEASYPRINT_DLL_DIRECTORIES = "C:\msys64\mingw64\bin"`
+   (or set it permanently under System Properties > Environment Variables).
+4. Check with: `python -m weasyprint --info`
+
 ## Import formats
 - **CSV / Excel** – header row with: `date, particulars, withdrawal, deposit` (optional `branch, balance`).
   Dates `dd-mm-yyyy`, `dd/mm/yyyy` or `yyyy-mm-dd`. Balance may end in `Cr`/`Dr`.
