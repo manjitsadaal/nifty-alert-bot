@@ -26,6 +26,30 @@ templates.env.globals.update(MODE=MODE, UAT=is_uat(), ENTRY=data_entry_allowed()
                              today=lambda: datetime.now().strftime("%d-%m-%Y"))
 
 PUBLIC_PATHS = {"/login"}
+# Menu-driven navigation: every screen has a menu code, as in core banking.
+# (code, title, url, permission, group)
+MENUS = [
+    ("CUSTINQ", "Customer inquiry", "/customers", "view", "Customer"),
+    ("CUSTADD", "Customer creation", "/customers?add=1", "edit_master", "Customer"),
+    ("HACLINQ", "Ledger inquiry", "/ledger", "view", "Accounts"),
+    ("ACSTMT", "Account statement generation", "/statement", "statement", "Statements"),
+    ("APPRQ", "Verification queue (maker-checker)", "/changes", "view", "Verification"),
+    ("AUDIT", "Audit log inquiry", "/audit", "audit", "Administration"),
+    ("USRMNT", "User maintenance", "/users", "users", "Administration"),
+    ("PWDCHG", "Change password", "/password", "view", "My profile"),
+]
+MENU_BY_CODE = {m[0]: m for m in MENUS}
+
+
+def menus_for(user):
+    groups = {}
+    for code, title, url, perm, group in MENUS:
+        if auth.can(user, perm):
+            groups.setdefault(group, []).append({"code": code, "title": title, "url": url})
+    return groups
+
+
+templates.env.globals.update(menus_for=menus_for)
 PROD_LOCK_MSG = "Disabled in production: ledger data comes from core banking (CBS) only."
 
 
@@ -175,7 +199,22 @@ def update_user(request: Request, uid: int, role: str = Form(...), active: str =
 # ---------- customers ----------
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request, q: str = ""):
+def home(request: Request):
+    return page(request, "home.html")
+
+
+@app.get("/menu")
+def open_menu(request: Request, code: str = ""):
+    m = MENU_BY_CODE.get(code.strip().upper())
+    if not m:
+        return error(request, f"Invalid menu option: {code.strip().upper() or '(blank)'}.", "/")
+    if not auth.can(request.state.user, m[3]):
+        return error(request, f"You are not authorised for menu {m[0]}.", "/")
+    return back(m[2])
+
+
+@app.get("/customers", response_class=HTMLResponse)
+def index(request: Request, q: str = "", add: int = 0):
     with db.connect() as con:
         like = f"%{q}%"
         customers = con.execute(
@@ -187,7 +226,7 @@ def index(request: Request, q: str = ""):
         stats = {"customers": con.execute("SELECT COUNT(*) FROM customers").fetchone()[0],
                  "accounts": con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0],
                  "txns": con.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]}
-    return page(request, "index.html", customers=customers, q=q, n_pending=n_pending, stats=stats)
+    return page(request, "index.html", customers=customers, q=q, n_pending=n_pending, stats=stats, add=add)
 
 
 CUSTOMER_FIELDS = ["customer_id", "name", "address1", "address2", "city", "state",
@@ -295,7 +334,7 @@ def account(request: Request, aid: int):
 @app.get("/ledger", response_class=HTMLResponse)
 def ledger_inquiry(request: Request, acct: str = "", date_from: str = "", date_to: str = "",
                    order: str = "latest", date_type: str = "tran"):
-    """Ledger inquiry (LEDINQ): one account, a date range, newest or oldest first."""
+    """Ledger inquiry (HACLINQ): one account, a date range, newest or oldest first."""
     ctx = {"acct": acct.strip(), "date_from": date_from, "date_to": date_to, "order": order,
            "date_type": date_type, "a": None, "c": None, "data": None, "msg": None}
     if ctx["acct"]:
@@ -490,6 +529,28 @@ def cancel_change(request: Request, chid: int):
 
 
 # ---------- statements ----------
+
+@app.get("/statement", response_class=HTMLResponse)
+def statement_screen(request: Request, acct: str = "", date_from: str = "", date_to: str = ""):
+    """Account statement generation (ACSTMT): validate the account, then generate."""
+    auth.require(request, "statement")
+    ctx = {"acct": acct.strip(), "date_from": date_from, "date_to": date_to, "a": None, "c": None, "msg": None}
+    if ctx["acct"]:
+        with db.connect() as con:
+            a = con.execute("SELECT * FROM accounts WHERE account_number=?", (ctx["acct"],)).fetchone()
+            c = con.execute("SELECT * FROM customers WHERE id=?", (a["customer_ref"],)).fetchone() if a else None
+        if not a:
+            ctx["msg"] = f"Account {ctx['acct']} not found."
+        else:
+            ctx.update(a=a, c=c)
+            if date_from and date_to:
+                try:
+                    if parse_date(date_from) > parse_date(date_to):
+                        ctx["msg"] = "Start date is after end date."
+                except ValueError as e:
+                    ctx["msg"] = str(e)
+    return page(request, "statement_screen.html", **ctx)
+
 
 @app.get("/accounts/{aid}/statement")
 def statement_pdf(request: Request, aid: int, date_from: str, date_to: str, preview: int = 0):

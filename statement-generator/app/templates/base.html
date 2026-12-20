@@ -39,6 +39,7 @@
  /* ---- layout ---- */
  .shell{display:flex;flex:1;min-height:0}
  nav.side{width:220px;background:#cfdbe8;border-right:1px solid var(--line);padding:10px 0;flex-shrink:0}
+ nav.side .menuhead{background:var(--navy2);color:#fff;font-weight:700;padding:6px 14px;margin-top:-10px;letter-spacing:.5px}
  nav.side h4{margin:10px 0 2px;padding:4px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--navy);background:#b8cbe0}
  nav.side a{display:flex;justify-content:space-between;padding:7px 14px;color:var(--txt);border-left:3px solid transparent}
  nav.side a:hover{background:#e6eef7;text-decoration:none}
@@ -114,16 +115,13 @@
 </div>
 {% if user %}
 <div class="cmdbar">
- <form id="menuf" style="display:flex;gap:6px;margin:0" onsubmit="return goMenu()">
-  <label for="mc" style="color:#9fb3cc;font-size:11px;flex-direction:row;align-items:center">MENU</label>
-  <input id="mc" placeholder="e.g. CUSTINQ" autocomplete="off" list="menus">
-  <datalist id="menus">
-   <option value="HOME">Dashboard</option><option value="CUSTINQ">Customer inquiry</option>
-   <option value="LEDINQ">Ledger inquiry</option><option value="APPRQ">Approval queue</option><option value="AUDIT">Audit log</option>
-   <option value="USRMNT">User maintenance</option><option value="PWDCHG">Change password</option>
-  </datalist>
+ <form id="menuf" action="/menu" method="get" style="display:flex;gap:6px;margin:0">
+  <label for="mc" style="color:var(--navy);font-size:11px;font-weight:700;flex-direction:row;align-items:center">MENU</label>
+  <input id="mc" name="code" placeholder="Menu code (F2)" autocomplete="off" list="menus" required>
+  <datalist id="menus">{% for g, items in menus_for(user).items() %}{% for m in items %}<option value="{{ m.code }}">{{ m.title }}</option>{% endfor %}{% endfor %}</datalist>
   <button>Go</button>
  </form>
+ <a href="/" style="margin-left:10px;font-weight:700;color:var(--navy)">Home</a>
  <span class="crumb"><span class="code">{% block code %}HOME{% endblock %}</span>{{ self.title() }}</span>
 </div>
 {% endif %}
@@ -131,18 +129,11 @@
 <div class="shell">
 {% if user %}
 <nav class="side">
- <h4>Customer</h4>
- <a href="/" class="{{ 'on' if path == '/' or path.startswith('/customers') }}">Customer inquiry <small>CUSTINQ</small></a>
- <h4>Accounts</h4>
- <a href="/ledger" class="{{ 'on' if path == '/ledger' }}">Ledger inquiry <small>LEDINQ</small></a>
- <a href="/" class="{{ 'on' if path.startswith('/accounts') }}">Account ledger <small>ACCTLDG</small></a>
- <h4>Verification</h4>
- <a href="/changes" class="{{ 'on' if path.startswith('/changes') }}">Approval queue <small>APPRQ</small></a>
- {% if can(user, 'audit') or can(user, 'users') %}<h4>Administration</h4>{% endif %}
- {% if can(user, 'audit') %}<a href="/audit" class="{{ 'on' if path == '/audit' }}">Audit log <small>AUDIT</small></a>{% endif %}
- {% if can(user, 'users') %}<a href="/users" class="{{ 'on' if path == '/users' }}">User maintenance <small>USRMNT</small></a>{% endif %}
- <h4>My profile</h4>
- <a href="/password" class="{{ 'on' if path == '/password' }}">Change password <small>PWDCHG</small></a>
+ <div class="menuhead">Menu</div>
+ {% set cur = self.code() %}
+ {% for g, items in menus_for(user).items() %}<h4>{{ g }}</h4>
+ {% for m in items %}<a href="/menu?code={{ m.code }}" class="{{ 'on' if cur == m.code }}">{{ m.title }} <small>{{ m.code }}</small></a>{% endfor %}
+ {% endfor %}
 </nav>
 {% endif %}
 <main class="{{ '' if user else 'bare' }}">{% block body %}{% endblock %}</main>
@@ -154,9 +145,7 @@
  <span>{{ BANK.bank_name }} &middot; Statement Generation System v1.0</span>
 </footer>
 {% if user %}<script>
-const MENUS={HOME:"/",CUSTINQ:"/",ACCTLDG:"/",LEDINQ:"/ledger",APPRQ:"/changes",AUDIT:"/audit",USRMNT:"/users",PWDCHG:"/password"};
-function goMenu(){const c=document.getElementById("mc").value.trim().toUpperCase();
- const i=document.getElementById("mc");if(MENUS[c]){location.href=MENUS[c]}else{i.value="";i.placeholder="Invalid: "+c;i.style.borderColor="#e5484d"}return false}
+document.getElementById("mc").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase());
 document.addEventListener("keydown",e=>{if(e.key==="F2"){e.preventDefault();document.getElementById("mc").focus()}});
 </script>{% endif %}
 <script>(function t(){const e=document.getElementById("clk");if(e){e.textContent=new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"})}setTimeout(t,1000)})()</script>

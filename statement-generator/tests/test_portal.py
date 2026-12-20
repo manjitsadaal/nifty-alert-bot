@@ -137,10 +137,23 @@ def test_all_pages_render_for_each_role(uat):
         m.post("/accounts/1/import", files={"file": ("demo.csv", f, "text/csv")})
     for role in ("admin", "maker", "checker", "viewer"):
         c = client(uat, role)
-        for url in ("/", "/customers/1", "/accounts/1", "/changes", "/changes/1", "/changes/2",
+        for url in ("/", "/customers", "/customers?q=TEST", "/ledger?acct=111", "/statement",
+                    "/statement?acct=111&date_from=01-09-2026&date_to=30-09-2026", "/customers/1", "/accounts/1", "/changes", "/changes/1", "/changes/2",
                     "/changes?status=approved", "/password"):
             r = c.get(url)
             assert r.status_code == 200, (role, url, r.text[:300])
     assert "Approve" in k.get("/changes/2").text
     assert "Approve" not in m.get("/changes/2").text
-    assert "Propose entry" not in client(uat, "viewer").get("/accounts/1").text
+    assert "Transaction entry" in m.get("/accounts/1").text
+    assert "Transaction entry" not in client(uat, "viewer").get("/accounts/1").text
+
+
+def test_menu_codes(uat):
+    v = client(uat, "viewer")
+    assert v.get("/menu?code=haclinq", follow_redirects=False).headers["location"] == "/ledger"
+    assert v.get("/menu?code=ACSTMT", follow_redirects=False).headers["location"] == "/statement"
+    assert "Invalid menu option" in v.get("/menu?code=NOPE").text
+    assert "not authorised" in v.get("/menu?code=USRMNT").text
+    home = v.get("/").text
+    assert "ACSTMT" in home and "USRMNT" not in home
+    assert "USRMNT" in client(uat, "admin").get("/").text

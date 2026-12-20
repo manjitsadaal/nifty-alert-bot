@@ -11,12 +11,11 @@
  <div><span>Current balance</span><b style="color:var(--navy);font-size:15px">{{ closing|fmt_bal }}</b></div>
 </div></div>
 
-<div class="card"><h2>Generate account statement</h2>
-<form class="grid" method="get" action="/accounts/{{ a.id }}/statement" target="_blank">
- <label><span>From date <b class="err">*</b></span><input name="date_from" value="{{ first|dmy if first else '' }}" placeholder="dd-mm-yyyy" required></label>
- <label><span>To date <b class="err">*</b></span><input name="date_to" value="{{ last|dmy if last else '' }}" placeholder="dd-mm-yyyy" required></label>
- <div style="display:flex;gap:8px;grid-column:span 2"><button>Download PDF</button><button name="preview" value="1" class="secondary">Preview on screen</button></div>
-</form></div>
+<div style="margin:-4px 0 14px;display:flex;gap:8px">
+ <a href="/statement?acct={{ a.account_number }}&date_from={{ first|dmy if first else '' }}&date_to={{ last|dmy if last else '' }}" class="lbtn">Statement generation (ACSTMT) &rsaquo;</a>
+ <a href="/ledger?acct={{ a.account_number }}" class="lbtn">Ledger inquiry (HACLINQ) &rsaquo;</a>
+</div>
+<style>.lbtn{display:inline-block;padding:6px 12px;border:1px solid #7f9cc0;background:#fff;border-radius:3px;font-weight:600}</style>
 
 {% if ENTRY and can(user, "propose") %}
 <div class="card"><h2>Import ledger (PDF / Excel / CSV)</h2>

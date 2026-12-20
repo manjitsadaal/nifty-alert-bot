@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Home{% endblock %}{% block code %}HOME{% endblock %}{% block body %}
+<div class="card"><h2>Welcome, {{ user.full_name or user.username }}</h2>
+<p style="margin:0 0 12px">Type a menu code in the <b>MENU</b> box at the top and press <b>Go</b>, or pick an option below. Press <b>F2</b> to jump to the menu box from any screen.</p>
+<form action="/menu" method="get" style="display:flex;gap:8px;align-items:center">
+ <input name="code" list="menus" placeholder="Menu code" autocomplete="off" required autofocus
+  style="width:220px;font-family:Consolas,monospace;text-transform:uppercase;font-size:15px;padding:8px 10px"
+  oninput="this.value=this.value.toUpperCase()">
+ <button style="padding:9px 18px">Go</button>
+</form></div>
+
+{% if n_pending is defined and n_pending %}<div class="warn"><a href="/menu?code=APPRQ">{{ n_pending }} change(s) waiting for verification</a></div>{% endif %}
+
+<div class="card"><h2>Menu options</h2>
+<table><tr><th style="width:130px">Menu code</th><th>Description</th><th style="width:160px">Group</th></tr>
+{% for g, items in menus_for(user).items() %}{% for m in items %}
+<tr><td><a href="/menu?code={{ m.code }}" style="font-family:Consolas,monospace;font-weight:700">{{ m.code }}</a></td><td>{{ m.title }}</td><td class="muted">{{ g }}</td></tr>
+{% endfor %}{% endfor %}</table></div>
+{% endblock %}
