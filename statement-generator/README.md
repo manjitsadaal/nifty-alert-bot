@@ -58,8 +58,10 @@ WeasyPrint needs the Pango libraries, which Windows doesn't have. Without them, 
   (`DATE BRANCH PARTICULARS WITHDRAWALS DEPOSITS BALANCE`). Scanned PDFs are rejected for now.
 
 ## Branding
-**Bank logo:** save the logo as `config/logo.png` (PNG, JPG or SVG; a wide logo about 400 x 90 px works best),
-then set `"logo_path": "config/logo.png"` in `config/bank.json` and restart. The logo then appears in the
+**Bank logo and name:** save the logo as `config/logo.png` or `config/logo.jpg` (PNG, JPG or SVG; a wide logo works best),
+then create `config/bank.local.json` with the bank's own values, for example
+`{"bank_name": "...", "logo_path": "config/logo.jpg"}`, and restart. Values there override `config/bank.json`.
+`bank.local.json` and `config/logo.*` are git-ignored, so real branding never goes into the repository. The logo then appears in the
 portal's top bar, on the sign-in page and in the statement PDF header.
 
 `config/bank.json` holds bank name, contact lines, header colour and optional logo path.

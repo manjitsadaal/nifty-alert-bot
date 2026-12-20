@@ -9,9 +9,20 @@ DB_PATH = Path(os.environ.get("STATEMENT_DB", BASE_DIR / f"data/statements_{MODE
 BANK_CONFIG_PATH = Path(os.environ.get("BANK_CONFIG", BASE_DIR / "config/bank.json"))
 
 
+LOCAL_BANK_CONFIG_PATH = BANK_CONFIG_PATH.with_name("bank.local.json")
+
+
 def bank_config() -> dict:
+    """Placeholder branding from bank.json, overridden by the bank's own bank.local.json.
+
+    bank.local.json and the logo file stay on the bank's machines and are never committed.
+    """
     with open(BANK_CONFIG_PATH, encoding="utf-8") as f:
-        return json.load(f)
+        cfg = json.load(f)
+    if "BANK_CONFIG" not in os.environ and LOCAL_BANK_CONFIG_PATH.exists():
+        with open(LOCAL_BANK_CONFIG_PATH, encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    return cfg
 
 
 def is_uat() -> bool:

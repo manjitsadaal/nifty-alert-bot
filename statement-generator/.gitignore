@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 *.pdf
 !tests/fixtures/*.pdf
+
+# Bank's own branding: kept on bank machines only
+config/bank.local.json
+config/logo.*
