@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% block title %}Ledger inquiry{% endblock %}{% block code %}LEDINQ{% endblock %}{% block body %}
+<div class="card"><h2>Ledger inquiry</h2>
+<form method="get" action="/ledger" class="inq">
+ <div class="col">
+  <label class="row"><span>A/c. ID <b class="err">*</b></span>
+   <input name="acct" value="{{ acct }}" placeholder="Account number" required autofocus style="font-family:Consolas,monospace"></label>
+  <label class="row"><span>Start date <b class="err">*</b></span><input type="date" id="df"></label>
+  <div class="row"><span></span><div class="radios">
+   <label><input type="radio" name="date_type" value="tran" checked> Tran. date</label></div></div>
+ </div>
+ <div class="col">
+  <label class="row"><span>End date <b class="err">*</b></span><input type="date" id="dt"></label>
+  <div class="row"><span>Order transactions</span><div class="radios">
+   <label><input type="radio" name="order" value="latest" {{ 'checked' if order != 'oldest' }}> Latest on top</label>
+   <label><input type="radio" name="order" value="oldest" {{ 'checked' if order == 'oldest' }}> Oldest on top</label></div></div>
+  <div class="row"><span></span><div style="display:flex;gap:8px"><button>Go</button><a href="/ledger" class="btn2">Clear</a></div></div>
+ </div>
+ <input type="hidden" name="date_from" id="hf" value="{{ date_from }}"><input type="hidden" name="date_to" id="ht" value="{{ date_to }}">
+</form>
+{% if msg %}<div class="warn err">{{ msg }}</div>{% endif %}
+</div>
+
+{% if a %}
+<div class="card"><h2>Account details</h2>
+<div class="kv">
+ <div><span>Account name</span><b><a href="/customers/{{ c.id }}">{{ c.name }}</a></b></div>
+ <div><span>Customer Id</span><b>{{ c.customer_id }}</b></div>
+ <div><span>Scheme / type</span><b>{{ a.account_type or '-' }}</b></div>
+ <div><span>A/c. status</span><b>{{ a.status or '-' }}</b></div>
+ <div><span>Address line 1</span><b>{{ c.address1 or '-' }}</b></div>
+ <div><span>Address line 2</span><b>{{ c.address2 or '-' }}</b></div>
+ <div><span>City</span><b>{{ c.city or '-' }}</b></div>
+ <div><span>State / country</span><b>{{ c.state or '-' }} / {{ c.country or '-' }}</b></div>
+ <div><span>Phone</span><b>{{ c.mobile or '-' }}</b></div>
+ <div><span>Email ID</span><b>{{ c.email or '-' }}</b></div>
+ <div><span>Branch / IFSC</span><b>{{ a.branch_name or '-' }} ({{ a.branch_code or '-' }}) / {{ a.ifsc or '-' }}</b></div>
+ <div><span>Joint holder</span><b>{{ c.joint_with or '-' }}</b></div>
+</div></div>
+{% endif %}
+
+{% if data %}
+<div class="card"><h2>Transactions &middot; {{ data.period_from }} to {{ data.period_to }} &middot; {{ data.rows|length }} entries</h2>
+<div class="kv" style="margin-bottom:12px">
+ <div><span>Opening balance</span><b>{{ data.opening|fmt_bal }}</b></div>
+ <div><span>Total debits</span><b>{{ data.tot_w|fmt }}</b></div>
+ <div><span>Total credits</span><b>{{ data.tot_d|fmt }}</b></div>
+ <div><span>Closing balance</span><b style="color:var(--navy);font-size:15px">{{ data.closing|fmt_bal }}</b></div>
+</div>
+<table><tr><th style="width:40px">Sr.</th><th style="width:100px">Tran. date</th><th style="width:70px">Branch</th><th>Particulars</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr>
+{% for r in data.rows %}<tr><td>{{ loop.index }}</td><td>{{ r.date }}</td><td>{{ r.branch }}</td><td>{{ r.particulars }}</td>
+<td class="r">{{ r.withdrawal|fmt if r.withdrawal else '' }}</td><td class="r">{{ r.deposit|fmt if r.deposit else '' }}</td><td class="r">{{ r.balance|fmt_bal }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No transactions in this period.</td></tr>{% endfor %}</table>
+<div style="display:flex;gap:8px;margin-top:12px">
+ <a class="btn" target="_blank" href="/accounts/{{ a.id }}/statement?date_from={{ data.period_from }}&date_to={{ data.period_to }}">Generate statement PDF</a>
+ <a class="btn2" target="_blank" href="/accounts/{{ a.id }}/statement?date_from={{ data.period_from }}&date_to={{ data.period_to }}&preview=1">Preview statement</a>
+ <a class="btn2" href="/accounts/{{ a.id }}">Open account</a>
+</div></div>
+{% endif %}
+<style>
+ .inq{display:grid;grid-template-columns:1fr 1fr;gap:6px 40px}
+ .inq .col{display:flex;flex-direction:column;gap:8px}
+ .inq .row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;flex-direction:unset}
+ .inq .row>span{font-size:12px;color:var(--txt);font-weight:600}
+ .inq input[type=date],.inq input[name=acct]{max-width:280px}
+ .radios{display:flex;gap:16px} .radios label{flex-direction:row;align-items:center;gap:5px;font-weight:400;color:var(--txt);font-size:12.5px}
+ .btn,.btn2{display:inline-block;padding:7px 14px;border-radius:3px;color:#fff;font-weight:600;font-size:12.5px;background:var(--blue)}
+ .btn2{background:#5d6b7c} .btn:hover,.btn2:hover{text-decoration:none;filter:brightness(1.1)}
+ @media (max-width:900px){.inq{grid-template-columns:1fr}}
+</style>
+<script>
+// Date pickers show the calendar; the server receives dd-mm-yyyy.
+const toIso=s=>{const m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(s||"");return m?`${m[3]}-${m[2]}-${m[1]}`:""};
+const toDmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?`${m[3]}-${m[2]}-${m[1]}`:""};
+const df=document.getElementById("df"),dt=document.getElementById("dt"),hf=document.getElementById("hf"),ht=document.getElementById("ht");
+df.value=toIso(hf.value);dt.value=toIso(ht.value);
+df.onchange=()=>hf.value=toDmy(df.value);dt.onchange=()=>ht.value=toDmy(dt.value);
+</script>
+{% endblock %}

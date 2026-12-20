@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% block title %}Sign in{% endblock %}{% block body %}
 <div style="display:flex;width:100%;max-width:820px;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 8px 30px #0b254526">
  <div style="flex:1;background:linear-gradient(160deg,#13315c,#0b2545);color:#fff;padding:36px 32px;display:flex;flex-direction:column;justify-content:space-between">
-  <div><div style="font-size:11px;letter-spacing:2px;color:#d4a017;text-transform:uppercase">Secure staff portal</div>
+  <div>{% if LOGO %}<div style="background:#fff;display:inline-block;padding:8px 10px;border-radius:4px;margin-bottom:16px"><img src="{{ LOGO }}" alt="{{ BANK.bank_name }} logo" style="max-height:70px;max-width:220px;display:block"></div>{% endif %}
+  <div style="font-size:11px;letter-spacing:2px;color:#d4a017;text-transform:uppercase">Secure staff portal</div>
   <h1 style="font-size:22px;margin:10px 0 6px">{{ BANK.bank_name }}</h1>
   <div style="color:#b9c8dc">Statement Generation System</div></div>
   <ul style="padding-left:18px;color:#cdd9e8;line-height:1.9;font-size:12.5px;margin:24px 0">

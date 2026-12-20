@@ -13,7 +13,7 @@
  /* ---- top bar ---- */
  .topbar{background:linear-gradient(180deg,#0f2f57,var(--navy));color:#fff;display:flex;align-items:center;
          gap:14px;padding:0 16px;height:54px;border-bottom:3px solid #d4a017}
- .logo{width:36px;height:36px;border-radius:6px;background:#fff;color:var(--navy);display:flex;align-items:center;
+ .logo{min-width:36px;height:40px;padding:2px 4px;border-radius:4px;background:#fff;color:var(--navy);display:flex;align-items:center;
        justify-content:center;font-weight:800;font-size:14px;letter-spacing:.5px;overflow:hidden}
  .logo img{max-width:100%;max-height:100%}
  .brand b{display:block;font-size:15px;letter-spacing:.3px}
@@ -102,10 +102,11 @@
 </style></head><body>
 {% set path = request.url.path %}
 <div class="topbar">
- <div class="logo">{% if BANK.logo_path %}<img src="/{{ BANK.logo_path }}" alt="">{% else %}{{ BANK.bank_name.split()[:2]|map('first')|join }}{% endif %}</div>
+ <div class="logo">{% if LOGO %}<img src="{{ LOGO }}" alt="{{ BANK.bank_name }} logo">{% else %}{{ BANK.bank_name.split()[:2]|map('first')|join }}{% endif %}</div>
  <div class="brand"><b>{{ BANK.bank_name }}</b><span>Statement Generation System</span></div>
  <div class="tinfo">
   <div class="hide-s"><span class="k">Business date</span><span class="v">{{ today() }}</span></div>
+  <div class="hide-s"><span class="k">Time (IST)</span><span class="v" id="clk">--:--:--</span></div>
   {% if user %}<div class="hide-s"><span class="k">User</span><span class="v">{{ user.username }} &middot; {{ user.role|upper }}</span></div>{% endif %}
   <span class="mode {{ 'uat' if UAT else 'prod' }}">{{ MODE }}</span>
   {% if user %}<form method="post" action="/logout"><button class="btn-out">Log out</button></form>{% endif %}
@@ -118,7 +119,7 @@
   <input id="mc" placeholder="e.g. CUSTINQ" autocomplete="off" list="menus">
   <datalist id="menus">
    <option value="HOME">Dashboard</option><option value="CUSTINQ">Customer inquiry</option>
-   <option value="APPRQ">Approval queue</option><option value="AUDIT">Audit log</option>
+   <option value="LEDINQ">Ledger inquiry</option><option value="APPRQ">Approval queue</option><option value="AUDIT">Audit log</option>
    <option value="USRMNT">User maintenance</option><option value="PWDCHG">Change password</option>
   </datalist>
   <button>Go</button>
@@ -133,6 +134,7 @@
  <h4>Customer</h4>
  <a href="/" class="{{ 'on' if path == '/' or path.startswith('/customers') }}">Customer inquiry <small>CUSTINQ</small></a>
  <h4>Accounts</h4>
+ <a href="/ledger" class="{{ 'on' if path == '/ledger' }}">Ledger inquiry <small>LEDINQ</small></a>
  <a href="/" class="{{ 'on' if path.startswith('/accounts') }}">Account ledger <small>ACCTLDG</small></a>
  <h4>Verification</h4>
  <a href="/changes" class="{{ 'on' if path.startswith('/changes') }}">Approval queue <small>APPRQ</small></a>
@@ -152,9 +154,10 @@
  <span>{{ BANK.bank_name }} &middot; Statement Generation System v1.0</span>
 </footer>
 {% if user %}<script>
-const MENUS={HOME:"/",CUSTINQ:"/",ACCTLDG:"/",APPRQ:"/changes",AUDIT:"/audit",USRMNT:"/users",PWDCHG:"/password"};
+const MENUS={HOME:"/",CUSTINQ:"/",ACCTLDG:"/",LEDINQ:"/ledger",APPRQ:"/changes",AUDIT:"/audit",USRMNT:"/users",PWDCHG:"/password"};
 function goMenu(){const c=document.getElementById("mc").value.trim().toUpperCase();
  const i=document.getElementById("mc");if(MENUS[c]){location.href=MENUS[c]}else{i.value="";i.placeholder="Invalid: "+c;i.style.borderColor="#e5484d"}return false}
 document.addEventListener("keydown",e=>{if(e.key==="F2"){e.preventDefault();document.getElementById("mc").focus()}});
 </script>{% endif %}
+<script>(function t(){const e=document.getElementById("clk");if(e){e.textContent=new Date().toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata"})}setTimeout(t,1000)})()</script>
 </body></html>

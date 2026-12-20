@@ -75,7 +75,7 @@ def _logo_data_uri(bank: dict):
     path = Path(p) if Path(p).is_absolute() else BASE_DIR / p
     if not path.exists():
         return None
-    mime = "image/png" if path.suffix.lower() == ".png" else "image/jpeg"
+    mime = {".png": "image/png", ".svg": "image/svg+xml"}.get(path.suffix.lower(), "image/jpeg")
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
 

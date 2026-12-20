@@ -22,7 +22,7 @@ app = FastAPI(title="Statement Generator", docs_url=None, redoc_url=None, openap
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters.update(fmt=fmt, fmt_bal=fmt_bal, dmy=dmy)
 templates.env.globals.update(MODE=MODE, UAT=is_uat(), ENTRY=data_entry_allowed(), can=auth.can,
-                             BANK=bank_config(), IDLE_MINUTES=auth.IDLE_MINUTES,
+                             BANK=bank_config(), LOGO=statement._logo_data_uri(bank_config()), IDLE_MINUTES=auth.IDLE_MINUTES,
                              today=lambda: datetime.now().strftime("%d-%m-%Y"))
 
 PUBLIC_PATHS = {"/login"}
@@ -290,6 +290,36 @@ def account(request: Request, aid: int):
     last = rows[-1]["txn_date"] if rows else None
     return page(request, "account.html", a=a, c=c, rows=rows, closing=bal, first=first, last=last,
                 pending=pending, pending_delete=pending_delete)
+
+
+@app.get("/ledger", response_class=HTMLResponse)
+def ledger_inquiry(request: Request, acct: str = "", date_from: str = "", date_to: str = "",
+                   order: str = "latest", date_type: str = "tran"):
+    """Ledger inquiry (LEDINQ): one account, a date range, newest or oldest first."""
+    ctx = {"acct": acct.strip(), "date_from": date_from, "date_to": date_to, "order": order,
+           "date_type": date_type, "a": None, "c": None, "data": None, "msg": None}
+    if ctx["acct"]:
+        with db.connect() as con:
+            a = con.execute("SELECT * FROM accounts WHERE account_number=?", (ctx["acct"],)).fetchone()
+            c = con.execute("SELECT * FROM customers WHERE id=?", (a["customer_ref"],)).fetchone() if a else None
+            if a and not (date_from and date_to):
+                first = con.execute("SELECT MIN(txn_date) FROM transactions WHERE account_id=?", (a["id"],)).fetchone()[0]
+                ctx["date_from"] = date_from or (dmy(first) if first else datetime.now().strftime("%d-%m-%Y"))
+                ctx["date_to"] = date_to or datetime.now().strftime("%d-%m-%Y")
+        if not a:
+            ctx["msg"] = f"Account {ctx['acct']} not found."
+        else:
+            ctx.update(a=a, c=c)
+            try:
+                data = statement.build(a["id"], ctx["date_from"], ctx["date_to"])
+                rows = [r for pg in data["pages"] for r in pg["rows"]]
+                data["rows"] = rows[::-1] if order == "latest" else rows
+                data["tot_w"] = sum(r["withdrawal"] for r in rows)
+                data["tot_d"] = sum(r["deposit"] for r in rows)
+                ctx["data"] = data
+            except ValueError as e:
+                ctx["msg"] = str(e)
+    return page(request, "ledger.html", **ctx)
 
 
 # ---------- ledger changes: maker proposes, checker approves ----------

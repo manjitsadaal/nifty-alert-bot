@@ -58,6 +58,10 @@ WeasyPrint needs the Pango libraries, which Windows doesn't have. Without them, 
   (`DATE BRANCH PARTICULARS WITHDRAWALS DEPOSITS BALANCE`). Scanned PDFs are rejected for now.
 
 ## Branding
+**Bank logo:** save the logo as `config/logo.png` (PNG, JPG or SVG; a wide logo about 400 x 90 px works best),
+then set `"logo_path": "config/logo.png"` in `config/bank.json` and restart. The logo then appears in the
+portal's top bar, on the sign-in page and in the statement PDF header.
+
 `config/bank.json` holds bank name, contact lines, header colour and optional logo path.
 It ships with neutral placeholder values. Real branding should only be configured by the bank's
 authorised deployment.
